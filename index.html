@@ -2,44 +2,106 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MindAR Video Experience</title>
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>MindAR Fullscreen Video Trigger</title>
+
   <!-- A-Frame at MindAR Libraries -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 
   <style>
-    body {
+    body, html {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
+      background-color: #000;
       font-family: sans-serif;
     }
 
-    /* Button para ma-unmute ang video (requirement sa mobile browsers) */
+    /* Fullscreen Video Container */
+    #video-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: #000000;
+      z-index: 9999;
+      display: none; /* Nakatago habang nag-i-scan pa */
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Video Styling (Full Screen) */
+    #fullscreen-video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* Palitan ng 'cover' kung gusto mong sakop buong screen nang walang black bars */
+    }
+
+    /* Close Button */
+    #close-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10000;
+      width: 44px;
+      height: 44px;
+      background-color: rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 50%;
+      font-size: 22px;
+      font-weight: bold;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    #close-btn:active {
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Unmute Button (para sa mobile browsers na naka-auto-mute) */
     #unmute-btn {
       position: fixed;
-      bottom: 20px;
+      bottom: 30px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 999;
+      z-index: 10000;
       padding: 12px 24px;
       background-color: rgba(0, 0, 0, 0.75);
       color: #ffffff;
       border: 1px solid #ffffff;
-      border-radius: 25px;
+      border-radius: 30px;
       font-size: 16px;
       cursor: pointer;
-      display: none; /* Lalabas lang kapag nag-play na ang video */
+      display: none;
     }
   </style>
 </head>
 <body>
 
-  <!-- Unmute Button -->
-  <button id="unmute-btn">🔊 Tap for Sound</button>
+  <!-- Fullscreen Video Overlay -->
+  <div id="video-overlay">
+    <button id="close-btn" aria-label="Close Video">✕</button>
+    <button id="unmute-btn">🔊 Tap for Sound</button>
+    <video 
+      id="fullscreen-video" 
+      src="./motorvideo.mp4" 
+      playsinline 
+      webkit-playsinline 
+      controls
+      preload="auto">
+    </video>
+  </div>
 
-  <!-- AR Scene -->
+  <!-- MindAR Camera Scene -->
   <a-scene 
     mindar-image="imageTargetSrc: ./targets.mind;" 
     color-space="sRGB" 
@@ -47,61 +109,65 @@
     vr-mode-ui="enabled: false" 
     device-orientation-permission-ui="enabled: false">
 
-    <!-- Assets (Dito naka-load ang video) -->
-    <a-assets>
-      <video 
-        id="motor-video" 
-        src="./motorvideo.mp4" 
-        preload="auto" 
-        loop="true" 
-        muted 
-        playsinline 
-        webkit-playsinline 
-        crossorigin="anonymous">
-      </video>
-    </a-assets>
-
-    <!-- AR Camera -->
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-    <!-- Target Image (targetIndex: 0 para sa unang image sa targets.mind) -->
-    <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
-      <a-video 
-        src="#motor-video" 
-        position="0 0 0" 
-        width="1" 
-        height="0.567" 
-        rotation="0 0 0">
-      </a-video>
-    </a-entity>
+    <!-- Target Trigger (Walang 3D object dito, trigger lang talaga) -->
+    <a-entity id="ar-target" mindar-image-target="targetIndex: 0"></a-entity>
 
   </a-scene>
 
-  <!-- Script para sa Play/Pause at Audio Control -->
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const targetEntity = document.querySelector("#ar-target");
-      const video = document.querySelector("#motor-video");
+      const videoOverlay = document.querySelector("#video-overlay");
+      const video = document.querySelector("#fullscreen-video");
+      const closeBtn = document.querySelector("#close-btn");
       const unmuteBtn = document.querySelector("#unmute-btn");
 
-      // Kapag nakita ng camera ang target image
+      let isVideoOpen = false;
+
+      // Kapag na-scan ang magnet
       targetEntity.addEventListener("targetFound", () => {
-        video.play();
-        if (video.muted) {
-          unmuteBtn.style.display = "block";
+        if (isVideoOpen) return; // Iwas doble-trigger habang nagpe-play na
+        isVideoOpen = true;
+
+        // Ipakita ang fullscreen container
+        videoOverlay.style.display = "flex";
+        video.currentTime = 0;
+
+        // Subukang i-play nang may audio
+        video.muted = false;
+        const playPromise = video.play();
+
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            // Kapag na-block ng browser ang audio autoplay, i-mute muna at ipakita ang Unmute button
+            video.muted = true;
+            video.play();
+            unmuteBtn.style.display = "block";
+          });
         }
       });
 
-      // Kapag nawala sa camera ang target image
-      targetEntity.addEventListener("targetLost", () => {
-        video.pause();
-        unmuteBtn.style.display = "none";
-      });
+      // Sinadyang walang action sa "targetLost" para tuloy-tuloy ang video kahit ilayo ang camera
 
-      // Kapag pinindot ang unmute button
+      // Kapag pinindot ang Unmute button
       unmuteBtn.addEventListener("click", () => {
         video.muted = false;
         unmuteBtn.style.display = "none";
+      });
+
+      // Kapag pinindot ang Close (✕) button
+      closeBtn.addEventListener("click", () => {
+        video.pause();
+        video.currentTime = 0;
+        videoOverlay.style.display = "none";
+        unmuteBtn.style.display = "none";
+        
+        // Maikling delay bago payagang mag-scan ulit para hindi agad mag-retrigger kung nakatutok pa sa magnet
+        setTimeout(() => {
+          isVideoOpen = false;
+        }, 1500);
       });
     });
   </script>
