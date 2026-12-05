@@ -2,61 +2,109 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Ref Magnet AR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindAR Video Experience</title>
+  
+  <!-- A-Frame at MindAR Libraries -->
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
   <style>
-    html, body {
+    body {
       margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
       overflow: hidden;
-      background: transparent;
+      font-family: sans-serif;
     }
 
-    #player-box {
+    /* Button para ma-unmute ang video (requirement sa mobile browsers) */
+    #unmute-btn {
       position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.92);
-      z-index: 9998;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-
-    #player-box.active {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    #motor-video {
-      width: 92%;
-      max-width: 600px;
-      border-radius: 10px;
-      background: #000;
-    }
-
-    #close-btn {
-      position: fixed;
-      top: 18px;
-      right: 18px;
-      z-index: 9999;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.75);
-      color: #fff;
-      border: 2px solid #fff;
-      font-size: 20px;
-      display: none;
-      align-items: center;
-      justify-content: center;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      padding: 12px 24px;
+      background-color: rgba(0, 0, 0, 0.75);
+      color: #ffffff;
+      border: 1px solid #ffffff;
+      border-radius: 25px;
+      font-size: 16px;
       cursor: pointer;
+      display: none; /* Lalabas lang kapag nag-play na ang video */
     }
   </style>
-</
+</head>
+<body>
+
+  <!-- Unmute Button -->
+  <button id="unmute-btn">🔊 Tap for Sound</button>
+
+  <!-- AR Scene -->
+  <a-scene 
+    mindar-image="imageTargetSrc: ./targets.mind;" 
+    color-space="sRGB" 
+    renderer="colorManagement: true, physicallyCorrectLights" 
+    vr-mode-ui="enabled: false" 
+    device-orientation-permission-ui="enabled: false">
+
+    <!-- Assets (Dito naka-load ang video) -->
+    <a-assets>
+      <video 
+        id="motor-video" 
+        src="./motorvideo.mp4" 
+        preload="auto" 
+        loop="true" 
+        muted 
+        playsinline 
+        webkit-playsinline 
+        crossorigin="anonymous">
+      </video>
+    </a-assets>
+
+    <!-- AR Camera -->
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Target Image (targetIndex: 0 para sa unang image sa targets.mind) -->
+    <a-entity id="ar-target" mindar-image-target="targetIndex: 0">
+      <a-video 
+        src="#motor-video" 
+        position="0 0 0" 
+        width="1" 
+        height="0.567" 
+        rotation="0 0 0">
+      </a-video>
+    </a-entity>
+
+  </a-scene>
+
+  <!-- Script para sa Play/Pause at Audio Control -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const targetEntity = document.querySelector("#ar-target");
+      const video = document.querySelector("#motor-video");
+      const unmuteBtn = document.querySelector("#unmute-btn");
+
+      // Kapag nakita ng camera ang target image
+      targetEntity.addEventListener("targetFound", () => {
+        video.play();
+        if (video.muted) {
+          unmuteBtn.style.display = "block";
+        }
+      });
+
+      // Kapag nawala sa camera ang target image
+      targetEntity.addEventListener("targetLost", () => {
+        video.pause();
+        unmuteBtn.style.display = "none";
+      });
+
+      // Kapag pinindot ang unmute button
+      unmuteBtn.addEventListener("click", () => {
+        video.muted = false;
+        unmuteBtn.style.display = "none";
+      });
+    });
+  </script>
+
+</body>
+</html>
