@@ -1,35 +1,39 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
   <style>
     body { margin: 0; overflow: hidden; }
-    #box { display: none; position: fixed; inset: 0; background: #000; z-index: 9999; align-items: center; justify-content: center; }
-    #v { width: 100%; height: 100%; object-fit: contain; }
-    #x { position: absolute; top: 20px; right: 20px; font-size: 28px; color: #fff; background: rgba(0,0,0,0.6); border: none; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; z-index: 10000; }
+    #sound-btn {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 999; padding: 8px 16px; border: none; border-radius: 20px;
+      background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 14px; cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div id="box">
-    <button id="x">&times;</button>
-    <video id="v" src="./motorvideo.mp4" controls playsinline></video>
-  </div>
+  <button id="sound-btn">Tap for Sound</button>
   <a-scene mindar-image="imageTargetSrc: ./targets.mind;" color-space="sRGB" renderer="colorManagement: true" vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+    <a-assets>
+      <video id="vid" src="./motorvideo.mp4" preload="auto" loop muted playsinline webkit-playsinline crossorigin="anonymous"></video>
+    </a-assets>
     <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-    <a-entity id="target" mindar-image-target="targetIndex: 0"></a-entity>
+    <a-entity id="target" mindar-image-target="targetIndex: 0">
+      <a-video src="#vid" width="1" height="0.56" position="0 0 0"></a-video>
+    </a-entity>
   </a-scene>
   <script>
-    const box = document.getElementById('box'), v = document.getElementById('v');
-    document.getElementById('target').addEventListener('targetFound', () => {
-      box.style.display = 'flex';
-      v.play();
-    });
-    document.getElementById('x').addEventListener('click', () => {
-      v.pause();
-      v.currentTime = 0;
-      box.style.display = 'none';
+    const vid = document.getElementById('vid');
+    const target = document.getElementById('target');
+    const btn = document.getElementById('sound-btn');
+    target.addEventListener('targetFound', () => vid.play());
+    target.addEventListener('targetLost', () => vid.pause());
+    btn.addEventListener('click', () => {
+      vid.muted = !vid.muted;
+      btn.textContent = vid.muted ? 'Tap for Sound' : 'Mute Sound';
+      if (vid.paused) vid.play();
     });
   </script>
 </body>
