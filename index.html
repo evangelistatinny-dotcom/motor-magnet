@@ -84,11 +84,11 @@
       <a-video
         id="locked-video"
         src="#motor-video"
-        position="0 0 -1.5"
+        position="0 0 -1.2"
         width="1"
         height="0.567"
         rotation="0 0 0"
-        visible="false">
+        >
       </a-video>
     </a-camera>
 
@@ -109,7 +109,7 @@
         if (active) return;
         active = true;
 
-        lockedVideo.setAttribute("visible", "true");
+        lockedVideo.setAttribute("scale", "1 1 1");
         closeBtn.style.display = "flex";
         video.currentTime = 0;
 
@@ -130,7 +130,7 @@
         video.pause();
         video.currentTime = 0;
         video.muted = true;
-        lockedVideo.setAttribute("visible", "false");
+        lockedVideo.setAttribute("scale", "0 0 0");
         closeBtn.style.display = "none";
         unmuteBtn.style.display = "none";
 
